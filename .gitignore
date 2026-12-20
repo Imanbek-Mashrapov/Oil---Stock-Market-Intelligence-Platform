@@ -1,0 +1,21 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*_api_key.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# dbt and Airflow output
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+airflow/logs/
+
+# Test output
+tests/reports/
