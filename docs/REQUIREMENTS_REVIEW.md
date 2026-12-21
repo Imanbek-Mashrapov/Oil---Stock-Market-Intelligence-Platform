@@ -47,7 +47,7 @@ Reviewed BRD v1.1, TRD v1.1 and SRS v1.0 on 2026-12-21. No requirement has been 
 - **Proposed:** Mark as outdated when the latest observation is older than 5 days for the S&P 500, NASDAQ and VIX, 12 days for Brent and WTI, and 90 days for Dubai.
 
 ### D-07: How is volatility defined?
-**Status: not in Stage 1. Decide in Stage 2.**
+**Status: not in Stage 1. On 2026-12-21 the user decided to build a Volatility page in Stage 2a (D-27). The formula is set in T-301, starting from the proposal below.**
 - **Gap:** The TRD requires the model `int_market_volatility` and the project brief lists volatility, but the SRS has no requirement or formula for it.
 - **Proposed:** Standard deviation of daily returns over 30 observations, multiplied by the square root of 252. Show it on Market Overview.
 
@@ -69,7 +69,7 @@ D-09, D-13, D-14, D-16, D-17 and D-18 are working defaults for Stage 1. The othe
 | D-18 | The test layers differ between the TRD and the project brief | Use the brief's five layers. Functional tests count as UI tests, and regression means rerunning the full suite. |
 
 ## Decisions from the Stage 1 reviews
-D-19 to D-22 were made during the review of T-005, T-006 and T-010 on 2026-12-21. No requirement is changed. Each one records how an existing requirement or contract is read. **Status of D-19 to D-22: decided by the Project Manager. The user may overrule any of them.** D-23 was decided by the user.
+D-19 to D-22 were made during the review of T-005, T-006 and T-010 on 2026-12-21. No requirement is changed. Each one records how an existing requirement or contract is read. **Status of D-19 to D-22: decided by the Project Manager. The user may overrule any of them.** D-23 was decided by the user. D-24 was decided by the Project Manager during T-011; the user may overrule it. D-25 was decided by the user.
 
 ### D-19: Is `meta.schema_migrations` part of the contract?
 - **Gap:** `python -m db.setup` keeps a table of the applied migrations. `CONTRACTS.md` did not list it.
@@ -104,6 +104,124 @@ D-19 to D-22 were made during the review of T-005, T-006 and T-010 on 2026-12-21
 - **Accepted trade-off:** the files and values remain in the history of commit `b242228`. Rewriting the history was not chosen.
 - **Effect:** evidence that the app works on real data is the text of the execution report (section 5) and the T-006 and T-010 reviews. The screenshots can be shown from the local copy during the defence.
 
+### D-24: May real EIA oil prices be kept in Git?
+**Status: decided by the Project Manager on 2026-12-21, in the T-011 fix of DEF-003. The user may overrule it.**
+- **Gap:** T-011 criterion 5 said that `git ls-files` lists no "real market data", and D-05 ("Licensing") says not to commit data files. D-23 covers only real index values. The repository still holds a few real EIA oil prices, in tests and in project documents: for example the negative WTI price of 2020-04-20 (-36.98) in unit tests, a recorded EIA response and the worked examples of `METRICS.md`, and a few recent Brent and WTI prices in the test execution report and the task records. The QA retest of DEF-003 lists the places found on 2026-12-21. The README said that no market data is committed (DEF-003).
+- **Options:** (a) allow a few real EIA prices in Git, because EIA publishes US government data that is in the public domain, unlike the S&P 500, NASDAQ and VIX series from FRED; say so in the README and narrow criterion 5 to real index values; (b) replace them with made-up values, which changes a unit test and its fixture (Data Engineer) and the execution report (QA Engineer), and then the final full run must be repeated; (c) rewrite the Git history.
+- **Decision:** (a). The licence reason behind D-05 and D-23 is the S&P restriction, which does not apply to EIA data. The four WTI prices are a deliberate test of a real negative price (D-04). Option (b) would change tests after the final run for no licence gain, and (c) was already rejected in D-23.
+- **Rule from now on:** real S&P 500, NASDAQ and VIX values, and screenshots that show them, stay outside Git (D-23). A few real EIA prices are allowed in tests and project documents. Loaded datasets (database dumps, exports of `oil_stock`) are still not committed, whatever the source.
+- **Not verified here:** the public-domain status rests on EIA's copyright and reuse notice (see Sources); that page was not opened during this review.
+- **Recorded in:** `README.md` ("Data licence"), T-011 criterion 5.
+
+### D-25: May figures calculated from real index data be kept in Git?
+**Status: decided by the user on 2026-12-21: option (a), allow them.** Index levels and changes in points stay out of Git (D-23).
+- **Gap:** D-23 keeps real index **levels** (and changes in points) out of Git. The QA retest of DEF-003 found that `TEST_EXECUTION_REPORT.md` section 5 and the T-011 QA notes still contain figures **calculated** from real S&P 500, NASDAQ and VIX data: percentage changes, one rebased value of a real-data comparison (start = 100), and real-data correlation coefficients. No decision covers these.
+- **Options:** (a) allow them: they are a few results of the app, not the series, and they are the evidence that the app works on real data; (b) remove them as well, which changes the execution report (QA Engineer) and the task records, but no code or test, so the final run stands; (c) rewrite the Git history (already rejected in D-23).
+- **Recommendation:** (a). A handful of percentages and coefficients cannot be used to rebuild the series, and removing them would weaken the only committed evidence for "the app works with real data". If the user prefers the strict reading of D-05, (b).
+- **Decision:** (a). The percentage changes, the rebased value and the correlation coefficients stay in the execution report and the task records. Nothing is changed.
+
+## Decisions for Stage 2a
+Recorded on 2026-12-21 while planning Stage 2a. No requirement is changed. D-26 to D-30 record what the user decided. D-31 to D-37 are open or proposed: each says who proposes the answer and who approves it. The questions are repeated in `ROADMAP.md`, section "Stage 2a".
+
+### D-26: What is Stage 2a, and where is it built?
+**Status: decided by the user on 2026-12-21**
+- **Decision:** Stage 1 is complete. Stage 2a adds three pages (Volatility, Data Pipeline Monitoring, Oil Impact) and four instruments from FRED (Dow Jones `DJIA`, Nikkei 225 `NIKKEI225`, US 10-year Treasury yield `DGS10`, US dollar index `DTWEXBGS`), with their tests. It is built directly on `main`. The user chose this over a separate branch.
+- **Still not built:** Kafka, dbt, Airflow and Dubai crude (D-02). They need the user's go-ahead.
+- **Rule from D-00 that stays:** the course submission (test strategy, test cases, Selenium automation of the sequence flow) must keep working after every Stage 2a change. Every Stage 1 test must still pass. A Stage 1 test or expected value may change only with a recorded reason (T-311).
+- **Effect:** because there is no branch, the last reviewed Stage 1 state must be easy to find again. See D-37 and T-300.
+
+### D-27: Is volatility built?
+**Status: decided by the user on 2026-12-21: yes, on its own page.**
+- **Requirement basis:** TRD 7.5 names `int_market_volatility`, and the project brief lists volatility. The SRS has no requirement or formula (D-07).
+- **Decision:** a Volatility page shows the rolling volatility of daily returns for each instrument, with windows of 30, 60 and 90 observations.
+- **Open, for the Financial Analyst's proposal in T-301 (user approves):** whether the figure is annualised (D-07 proposed multiplying by the square root of 252), how DGS10 is handled (D-32), and how excluded returns (D-04) count inside a window.
+- **Effect on D-07:** D-07 proposed showing volatility on Market Overview. The user chose a separate page, so Market Overview does not change for volatility.
+
+### D-28: What does Data Pipeline Monitoring show without Airflow?
+**Status: decided by the user on 2026-12-21**
+- **Conflict:** FR-035 and FR-036 ask for the latest pipeline status and the last successful update. UC-004 has the precondition "Airflow is configured". FR-022 sits in the Airflow section. Airflow is not built (D-26).
+- **Decision:** the page reads the loader runs in `meta.pipeline_runs` (one row per run of `python -m ingestion.load`) and the data freshness of each instrument. In Stage 2a, one loader run is one "pipeline execution". The UC-004 precondition is read as "pipeline execution metadata is available", which the loader provides. No Kafka and no Airflow.
+- **Contract effect:** `oil_app` cannot read `meta` (`CONTRACTS.md` section 2). The proposal is a read-only view in `mart` (`CONTRACTS.md` section 8). The app keeps reading only `mart`.
+- **Open:** how a run that never finished is shown (D-35).
+
+### D-29: Oil Impact page
+**Status: decided by the user on 2026-12-21. Scope addition: not in the BRD, TRD or SRS.**
+- **Decision:** an Oil Impact page shows (1) the lead-lag correlation of Brent and WTI daily returns with each market instrument's returns 0 to 5 trading days later, and (2) how the instruments moved on days of large oil moves.
+- **Relation to the specs:** BRD 7.1 C lists Pearson and rolling correlation but no lagged correlation. SRS section 11 lists "Historical event studies" as a future enhancement. The user added the page on purpose. BRD 7.2 is not affected: the page makes no forecast and no investment recommendation.
+- **Wording rule:** the page states that correlation is not causation (SRS section 10, `METRICS.md` "How to read these numbers"). It must not call a lag a "cause", an "effect" or a "prediction". The page name "Oil Impact" is the user's choice, so the notice is shown on the page itself (`impact_notice`, `CONTRACTS.md` section 8).
+- **Open, for the Financial Analyst's proposal in T-301 (user approves):** what one lag step is (the next shared date of the pair, or the next observation of the market instrument), the minimum pairs at each lag, which instruments count as "market instruments" (whether DGS10 and the dollar index are included, D-32), what a "large oil move" is (a fixed percentage, a percentile or a number of standard deviations), and which returns are shown for those days (same day only, or also the next days).
+
+### D-30: Four new FRED instruments and their licences
+**Status: instruments and the Git rule for Dow Jones and Nikkei decided by the user on 2026-12-21. The rest is open (see below).**
+- **Decision:** add `DJIA`, `NIKKEI225`, `DGS10` and `DTWEXBGS` from FRED. Each has exactly one provider (D-01, D-21). Real Dow Jones and Nikkei values, and screenshots that show them, never go into Git, as for the S&P 500 (D-05, D-23).
+- **Terms, read on 2026-12-21 from the FRED series pages (series notes and the "Copyrighted" or "Public Domain" label):**
+
+| Series | FRED label | Terms in the series notes | Units, frequency | History on FRED |
+|---|---|---|---|---|
+| `DJIA` | Copyrighted: Pre-Approval Required | S&P Dow Jones Indices LLC. Reproduction in any form is prohibited without prior written permission. | Index, daily close | 2016-12-19 to 2026-12-18: only the last 10 years, like `SP500` |
+| `NIKKEI225` | Copyrighted: Citation Required | Nikkei Inc. Downloading the data for research reports or research projects is permitted. Redistributing the data itself, or research reports with Nikkei data, to third parties requires reporting back to Nikkei Inc. for permission. | Index, daily close | from 1949-05-16 |
+| `DGS10` | Public Domain: Citation Requested | Board of Governors of the Federal Reserve System, H.15 release | **Percent** (a yield, not a price), daily | not read from the page; long history |
+| `DTWEXBGS` | Public Domain: Citation Requested | Board of Governors of the Federal Reserve System, H.10 release | Index, January 2006 = 100, daily | from 2006-01-02 |
+
+- **Not confirmed:** the FRED legal page that each label links to (`fred.stlouisfed.org/legal`) was not opened. This review is not legal advice.
+- **Observed publication lag on 2026-12-21:** `DJIA` and `NIKKEI225` had values to 2026-12-18 (a Friday). `DGS10` had values to 2026-12-17. `DTWEXBGS` had values only to 2026-12-11, updated on 2026-12-14, with the next release on 2026-12-21. The dollar index is published weekly, so a value 10 days old is normal (D-34).
+- **Effect of the 10-year window of `DJIA`:** loading from 2017-01-01 (D-05) works now. From early 2027, a new empty database can no longer get the first days of 2017 from FRED. Rows already stored stay.
+- **Open questions for the user:**
+  1. May real `DGS10` and `DTWEXBGS` values go into Git, as EIA prices may (D-24)? **Recommendation:** yes, because both are public domain. Cite the source in the README.
+  2. Does D-25 (figures calculated from real index data may go into Git) cover Dow Jones and Nikkei? **Recommendation:** yes for Dow Jones, which has the same terms as the S&P 500. For Nikkei, keep calculated figures out of Git as well. The terms name "research reports (information with Nikkei data)" given to third parties, and a submitted course report may count as one. The user should check this with the course rules.
+  3. The README must cite Nikkei Inc. and the Federal Reserve Board as sources (citation required or requested). This is part of T-313.
+
+### D-31: Symbols and standard order for nine instruments
+**Status: proposed by the Project Manager. The user approves.**
+- **Gap:** `CONTRACTS.md` section 1 fixes a standard order for lists, table columns and pair names. It does not say where new instruments go. Symbols end up in database rows, widget keys and test names, so they are hard to change later (ADR-001).
+- **Symbols:** use the FRED series IDs `DJIA`, `NIKKEI225`, `DGS10` and `DTWEXBGS`. None contains `_`, which separates the two symbols in a pair key such as `cmp_pair_BRENT_SP500_coefficient`. Display names: "Dow Jones", "Nikkei 225", "US 10-year Treasury yield", "US dollar index (broad)".
+- **Options for the order:**
+  - (a) **Append:** `BRENT, WTI, SP500, NASDAQ, VIX, DJIA, NIKKEI225, DGS10, DTWEXBGS`. The Stage 1 five keep their positions. Today's 5 by 5 matrix becomes the top-left block of the 9 by 9 matrix, so the expected values of TC-05 grow without moving. Every Stage 1 pair key stays valid.
+  - (b) **Grouped:** `BRENT, WTI, SP500, NASDAQ, DJIA, NIKKEI225, VIX, DGS10, DTWEXBGS`. Easier to read, because the equity indices sit together. Every Stage 1 pair key also stays valid, because the five keep their relative order. But VIX moves, so the matrix rows and columns of TC-05 move as well.
+- **Recommendation:** (a). It protects the submission's expected values best, and Market Overview can still show the instruments in groups (`CONTRACTS.md` section 8).
+
+### D-32: What is a "return" for the 10-year Treasury yield?
+**Status: open. The Financial Analyst proposes in T-301 and the user approves. The Project Manager does not choose the formula.**
+- **Gap:** `DGS10` is a yield in percent (for example 4.99), not a price. `METRICS.md` section 2 defines returns as a percentage change of a price. Every return-based figure (correlation, matrix, volatility, lead-lag, large-move days) depends on this.
+- **Options for the proposal to weigh:** (a) treat the yield like a price and use its percentage change; (b) use the change in percentage points (or basis points) as the daily change for yields; (c) leave `DGS10` out of return-based figures and show it only on Market Overview and Price Comparison.
+- **Questions the proposal must also answer:** how `DGS10` is shown on Market Overview (for example `4.99%`, with the change in percentage points); whether a yield is rebased on Price Comparison; how a zero or negative yield is handled (D-04 is written for prices); and whether a matrix that mixes percentage changes and point changes stays comparable.
+
+### D-33: Different trading calendars and time zones
+**Status: open. The Financial Analyst proposes in T-301 and the user approves.**
+- **Gap:** D-03 aligns each pair on common dates. Nikkei closes at 15:00 Tokyo time, which is before Brent and the US markets close on the same date, so a Nikkei return for a date happened mostly before the other returns for that date. Japanese holidays add unmatched dates. `DGS10` has no value on US bond-market holidays when stock markets are open. `DTWEXBGS` follows Federal Reserve holidays.
+- **Options:** (a) keep same-date alignment (D-03) for every pair and explain the timing in "How to read these numbers"; (b) shift Nikkei by one trading day for some figures. For Oil Impact, lag 1 and later already compare oil with the following days.
+- **Recommendation for the proposal:** (a), because it keeps one rule for every page and every test. The proposal may argue otherwise.
+
+### D-34: When are the new instruments "outdated"?
+**Status: proposed working default. The Financial Analyst confirms it in T-301 and the user approves.** It extends D-06.
+- **Proposed limits:** `DJIA` 5 days, `NIKKEI225` 5 days, `DGS10` 5 days, `DTWEXBGS` 12 days.
+- **Why:** the US indices already use 5 days. Nikkei's longest regular closures (New Year, Golden Week) leave at most about 5 days between values. `DGS10` is published one business day later. `DTWEXBGS` is published weekly, on Mondays, for the week before. On 2026-12-21 its latest value was 10 days old, just before a release (D-30).
+- **Accepted trade-off:** a rare extra Japanese holiday can mark Nikkei outdated for a day.
+
+### D-35: How is a loader run that never finished shown?
+**Status: proposed by the Project Manager. The user approves.**
+- **Gap:** a loader run that loses its database connection stays `running` forever (Stage 1 review of T-006, ROADMAP note on T-203). The monitoring page would then report "running" for a run that has died.
+- **Options:** (a) show the stored status as it is; (b) the page shows a `running` row older than a fixed time as "Incomplete" and does not change the database; (c) the loader marks old `running` rows as `failed` when it starts. This changes the loader's behaviour and the contract.
+- **Recommendation:** (b). It needs no change to the loader or the table, and it is easy to test with a seeded row. The Financial Analyst sets the time limit in T-301 (60 minutes is suggested, because a full run takes a few minutes). "Last successful update" (FR-036) counts only runs with status `success`.
+
+### D-36: How many test cases?
+**Status: open. The user decides.**
+- **Conflict:** BRD 7.1 E asks for 10 to 20 test cases. Stage 1 has 15. Three pages and four instruments could easily add 10 or more.
+- **Options:** (a) stay within 20: add five cases, TC-16 to TC-20. Each new page gets one case with several steps, and the new calculations, reads and loader series are added as new steps of TC-11, TC-13 and TC-15; (b) go above 20, because Stage 2a already goes beyond the specs (D-29).
+- **Recommendation:** (a). It keeps to the BRD, and a case with several steps is as checkable as several cases.
+
+### D-37: Uncommitted code in the working tree, and a fixed point for the submission
+**Status: open. The user decides.**
+- **Found on 2026-12-21:** the working tree has uncommitted changes to `analytics/models.py`, `ingestion/models.py`, `app/theme.py`, `app/market_overview.py`, `app/price_comparison.py` and `app/correlation_analysis.py`. They were made after the final Stage 1 run, did not go through a task, and were not reviewed. They:
+  - add instruments that were not chosen or are explicitly not to be built: Dubai crude (`DUBAI`), Russell 2000, Gold and EUR/USD. Dow Jones appears as `DOW`;
+  - give the Price Comparison start date a default value, through a new "Quick range" control (`cmp_range`). `CONTRACTS.md` section 6 requires that date to start empty, and TC-08 depends on that;
+  - add a "Snapshot window" control (`overview_window`) to Market Overview that changes nothing shown except its caption, and a "Quick range" control (`corr_range`) to Correlation Analysis;
+  - replace the containers `ui_lead_oil` and `ui_indices` with `ui_group_*`.
+- **Likely effect (read from the code, not run):** `tests/unit/test_service.py` uses `DUBAI` as an example of an unknown symbol, so at least those cases would fail. TC-01 expects exactly five indicators, and TC-08 expects an empty start date. The suite was not run on this working tree.
+- **Options:** (a) discard these code changes (each owner restores their own files from `HEAD`), so that Stage 2a starts from the reviewed Stage 1 code; (b) keep parts of them as ideas for the page proposals.
+- **Recommendation:** (a). Nothing in them is approved, and the parts that fit Stage 2a (Dow Jones, grouped Market Overview) are planned in T-303 and T-307 anyway. The quick-range idea can go to "Future" in the roadmap.
+- **Second question:** commit the Stage 1 documents that are still uncommitted (README, DEF-002 to DEF-005, the T-011 record, this file and the roadmap), then mark that commit with a Git tag such as `stage-1-submission`. **Recommendation:** yes. With no branch (D-26), the tag is the simplest way back to the submitted state. Committing and tagging need the user's go-ahead.
+
 ## Document errors to correct
 **BRD, TRD and SRS:** mark Kafka, dbt, Airflow and pipeline monitoring as Stage 2 (D-00).
 
@@ -123,6 +241,8 @@ The SRS section 8 traceability table does not match the BRD:
 ## Sources
 - [FRED POILDUBUSDM](https://fred.stlouisfed.org/series/POILDUBUSDM): monthly Dubai average
 - [FRED SP500](https://fred.stlouisfed.org/series/SP500): 10-year limit and licensing
+- [FRED DJIA](https://fred.stlouisfed.org/series/DJIA), [FRED NIKKEI225](https://fred.stlouisfed.org/series/NIKKEI225), [FRED DGS10](https://fred.stlouisfed.org/series/DGS10), [FRED DTWEXBGS](https://fred.stlouisfed.org/series/DTWEXBGS): series notes, copyright labels, units, history and latest observations, read on 2026-12-21 (D-30)
+- [EIA copyrights and reuse](https://www.eia.gov/about/copyrights_reuse.php): EIA data is US government work in the public domain (D-24; not opened during the T-011 review)
 - [EIA daily Brent](https://www.eia.gov/dnav/pet/hist/RBRTED.htm): release dates
 - [Negative WTI price](https://datahub.io/datapressr/wti-went-negative): -$36.98 spot, a secondary source
 - [EIA API v2 tutorial](https://www.oilpriceapi.com/blog/eia-api-python): route and series IDs, a third-party source

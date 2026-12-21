@@ -15,6 +15,9 @@ Everything two parts of the project share in Stage 1. Follow it exactly. To chan
 | 5. Analytics Service | Financial Analyst | Frontend Developer, QA Engineer |
 | 6. Pages | Frontend Developer | QA Engineer |
 | 7. Ports and commands | all | everyone |
+| 8. **Proposed for Stage 2a (not in force)** | Project Manager, then T-302 | everyone |
+
+Sections 1 to 7 stay in force until T-302 is done. Section 8 is a proposal: nobody builds against it until T-302 moves it into sections 1 to 7 and records each change in the Changes table.
 
 ## 1. Instruments
 
@@ -399,6 +402,248 @@ Run everything from the project folder.
 - **TC-10** starts the app on 8503 with `DB_PORT` set to a port where nothing is listening. No database is stopped.
 - A test that writes to the test database (TC-14) runs `db.seed_test_data` again afterwards.
 
+## 8. Proposed for Stage 2a (not in force)
+
+**Status:** proposal of 2026-12-21. Based on D-26 to D-37 and ADR-001. The proposals in T-301, T-303, T-305 and T-308 to T-310 may change it. The user approves those proposals, and then T-302 freezes the result into sections 1 to 7. Items marked **(T-301)** wait for the metric definitions.
+
+### 8.1 Instruments (changes section 1)
+
+Standard order, with the four new instruments appended (D-31, ADR-001; the user has not approved this yet):
+
+| Symbol | Display name | Currency | Unit | Provider | Series ID | Outdated after |
+|---|---|---|---|---|---|---|
+| `BRENT` | Brent | `USD` | `barrel` | `EIA` | `RBRTE` | 12 days |
+| `WTI` | WTI | `USD` | `barrel` | `EIA` | `RWTC` | 12 days |
+| `SP500` | S&P 500 | null | `index_points` | `FRED` | `SP500` | 5 days |
+| `NASDAQ` | NASDAQ Composite | null | `index_points` | `FRED` | `NASDAQCOM` | 5 days |
+| `VIX` | VIX | null | `index_points` | `FRED` | `VIXCLS` | 5 days |
+| `DJIA` | Dow Jones | null | `index_points` | `FRED` | `DJIA` | 5 days (D-34) |
+| `NIKKEI225` | Nikkei 225 | null | `index_points` | `FRED` | `NIKKEI225` | 5 days (D-34) |
+| `DGS10` | US 10-year Treasury yield | null | **`percent`** (new unit value) | `FRED` | `DGS10` | 5 days (D-34) |
+| `DTWEXBGS` | US dollar index (broad) | null | `index_points` | `FRED` | `DTWEXBGS` | 12 days (D-34) |
+
+- A symbol never contains `_`.
+- `percent` is a new value of `unit`. `VARCHAR(20)` already fits it, so the table does not change.
+- **Market instruments** on Oil Impact are every symbol except `BRENT` and `WTI`. Whether `DGS10` and `DTWEXBGS` are included is **(T-301)**, D-29 and D-32.
+- **Real data in Git:** no real `DJIA` or `NIKKEI225` values or screenshots of them (D-30). `DGS10` and `DTWEXBGS` wait for the user's answer to D-30, question 1.
+
+### 8.2 Database (adds to section 2)
+
+New migration `db/migrations/0002_pipeline_run_history.sql`. Applied files are never edited (NFR-011), so `0001` stays as it is.
+
+**`mart.pipeline_run_history` (view, new):** the columns of `meta.pipeline_runs` unchanged, so that the app can read loader runs without any right in `meta` (D-28).
+
+| Column | Type | Null |
+|---|---|---|
+| `id` | `BIGINT` | no |
+| `started_at` | `TIMESTAMPTZ` | no |
+| `finished_at` | `TIMESTAMPTZ` | yes |
+| `status` | `VARCHAR(10)` | no |
+| `rows_inserted` | `INTEGER` | no |
+| `rows_updated` | `INTEGER` | no |
+| `error_message` | `TEXT` | yes |
+
+- "Null" describes the data, as for the other view (D-20).
+- **Rights:** `oil_app` gets `SELECT` on `mart.pipeline_run_history`. It still has no right in `raw` or `meta`. `oil_loader` does not change.
+- `mart.fact_market_prices`, `raw.market_prices` and `meta.pipeline_runs` do not change.
+- **Test database:** `db.seed_test_data` also loads fixed rows into `meta.pipeline_runs`: at least one `success`, one `failed` with an error message, and one `running` row older than the incomplete limit (D-35). The exact rows are part of T-304.
+
+### 8.3 Settings (section 3)
+No new variable.
+
+### 8.4 Loader (section 4)
+No change to any function signature. `SERIES` in `ingestion/models.py` gets the four new symbols of 8.1, so `python -m ingestion.load` loads nine symbols. Every rule in section 4 applies to them. FRED's `"."` is skipped, which matters for `DGS10` on bond-market holidays.
+
+### 8.5 Analytics Service (changes and adds to section 5)
+
+**Changes to Stage 1 entries**
+
+| Entry | Stage 1 | Stage 2a |
+|---|---|---|
+| `INSTRUMENTS` | 5 symbols | 9 symbols, order of 8.1 |
+| `get_latest_prices` | always five items | always one item per instrument: nine |
+| `get_correlations` | 15 items | 45 items: 36 pairs and 9 diagonal cells. Whether `DGS10` is included, or uses another daily change, is **(T-301)**. |
+
+No Stage 1 signature, type or error changes.
+
+**Proposed additions.** The names are final unless the T-305 proposal argues otherwise. The fields marked **(T-301)** follow the metric definitions.
+
+```python
+# analytics/models.py
+VOLATILITY_WINDOWS = (30, 60, 90)
+LEAD_LAG_DAYS = (0, 1, 2, 3, 4, 5)
+OIL_SYMBOLS = ("BRENT", "WTI")
+INCOMPLETE_RUN_MINUTES: int            # (T-301), D-35
+
+class VolatilitySeries:
+    symbol: str
+    window: int
+    values: pd.Series                  # one value per window, NaN for a gap; unit (T-301)
+    latest: float | None
+    insufficient_reason: Literal["too_few_returns"] | None
+    period_start: date | None
+    period_end: date | None
+    returns_used: int
+    excluded_returns: int
+
+class LeadLagPoint:
+    lag: int                           # trading days after the oil return; the step is (T-301)
+    stats: CorrelationStats            # same rules as section 5
+
+class LeadLag:
+    oil_symbol: str
+    market_symbol: str
+    points: list[LeadLagPoint]         # one per LEAD_LAG_DAYS, in that order
+
+class LargeMoveDay:                    # fields (T-301)
+    observation_date: date
+    oil_return: float
+    market_returns: dict[str, float | None]
+
+class LargeMoves:
+    oil_symbol: str
+    threshold: float                   # meaning and unit (T-301)
+    days: list[LargeMoveDay]           # newest first
+    average_returns: dict[str, float | None]
+
+class PipelineRun:
+    id: int
+    started_at: datetime               # UTC
+    finished_at: datetime | None
+    status: Literal["running", "success", "failed"]
+    shown_status: Literal["running", "success", "failed", "incomplete"]   # D-35
+    rows_inserted: int
+    rows_updated: int
+    error_message: str | None
+
+class PipelineStatus:
+    latest_run: PipelineRun | None
+    last_success: PipelineRun | None   # FR-036: status "success" only
+    recent_runs: list[PipelineRun]     # newest first
+
+class InstrumentFreshness:
+    symbol: str
+    source: str | None
+    status: Literal["current", "outdated", "no_data"]
+    observation_date: date | None
+    collected_at: datetime | None
+    age_days: int | None
+    outdated_limit_days: int
+```
+
+```python
+# analytics/service.py
+def get_volatility(symbols: Sequence[str], start: date, end: date, window: int) -> list[VolatilitySeries]: ...
+def get_lead_lag(oil_symbol: str, start: date, end: date) -> list[LeadLag]: ...     # one per market instrument
+def get_large_move_days(oil_symbol: str, start: date, end: date) -> LargeMoves: ...
+def get_pipeline_status(now: datetime, limit: int = 20) -> PipelineStatus: ...
+def get_data_freshness(today: date) -> list[InstrumentFreshness]: ...              # nine items
+```
+
+```python
+# analytics/metrics.py: pure, as in section 5
+def rolling_volatility(prices: pd.Series, window: int) -> pd.Series: ...
+def lagged_correlation(oil_prices: pd.Series, market_prices: pd.Series, lag: int) -> CorrelationStats: ...
+def large_move_days(oil_prices: pd.Series, market_prices: pd.DataFrame, threshold: float) -> list[LargeMoveDay]: ...
+```
+
+- **Errors:** as in section 5. `DatabaseUnavailableError` with the same message. `ValueError` for an unknown symbol, a non-oil `oil_symbol`, a window not in `VOLATILITY_WINDOWS`, or start after end. Too little data is **not** an error. It is reported in the result, as for correlations.
+- **Time:** `get_pipeline_status` takes `now`, so that tests can fix it. A new `get_now()`, with an optional `APP_NOW` test setting, is **(T-305)** and would be a section 3 change.
+- No caching, as in section 5.
+
+### 8.6 Pages (adds to section 6)
+
+| Page | Path | `h1` text |
+|---|---|---|
+| Market Overview | `/` | `Market Overview` |
+| Price Comparison | `/price_comparison` | `Price Comparison` |
+| Correlation Analysis | `/correlation_analysis` | `Correlation Analysis` |
+| Volatility (new) | `/volatility` | `Volatility` |
+| Oil Impact (new) | `/oil_impact` | `Oil Impact` |
+| Data Pipeline Monitoring (new) | `/pipeline_monitoring` | `Data Pipeline Monitoring` |
+
+Sidebar links in this order, with the heading texts. The analysis pages come first and the administrator page last.
+
+**Prefixes:** `vol_`, `impact_`, `mon_`. Every rule of section 6 applies: widgets take the key directly, each result has its own container, a `code` text is the complete text of its container, and `db_error` has the same text. Charts are Plotly and are found by `svg` inside the container. Do not use `st.dataframe` for anything a test reads.
+
+**Existing pages**
+- **Market Overview:** the same five `overview_{SYMBOL}_*` keys for each of the nine symbols. The instruments may be shown in visual groups, in standard order inside each group. `DGS10` text formats are **(T-301)**, for example `4.99%` for the value.
+- **Price Comparison:** `cmp_instruments` offers nine names. `cmp_start_date` and `cmp_end_date` still start empty. No new widget.
+- **Correlation Analysis:** `corr_matrix` has nine rows and columns. Defaults stay Brent and S&P 500, today minus 365 days, today and 30. No new widget.
+
+**Volatility.** No button. It updates after every change, like Correlation Analysis.
+
+| Widget key | Widget | At the start |
+|---|---|---|
+| `vol_instruments` | `st.multiselect`, display names | Brent, S&P 500 |
+| `vol_start_date` | `st.date_input` | today minus 365 days |
+| `vol_end_date` | `st.date_input` | today |
+| `vol_window` | `st.radio`, `30`, `60`, `90` | 30 |
+
+| Container key | Content |
+|---|---|
+| `vol_chart` | Plotly line chart, one line per selected instrument |
+| `vol_latest_{SYMBOL}` | Latest value, format **(T-301)**, for example `32.10%` |
+| `vol_details_{SYMBOL}` | `Period: 2025-01-02 to 2025-06-30. Returns used: 120. Excluded returns: 0.` |
+| `vol_message_{SYMBOL}` | Only when there are too few returns for the window |
+| `vol_message` | Problem with the whole request |
+
+**Oil Impact.** No button.
+
+| Widget key | Widget | At the start |
+|---|---|---|
+| `impact_oil` | `st.radio`, `Brent`, `WTI` | Brent |
+| `impact_start_date` | `st.date_input` | today minus 365 days |
+| `impact_end_date` | `st.date_input` | today |
+
+| Container key | Content |
+|---|---|
+| `impact_notice` | Exact text **(T-301)**. It must say that correlation is not causation and that nothing here is a forecast or investment advice (D-29). Always shown, also with `impact_message`. |
+| `impact_leadlag_chart` | Plotly heatmap: rows are market instruments in standard order, columns are lags `0` to `5`. Each cell shows its value as text, or `n/a`. Hover text: the two names, the lag, the value and the details line. |
+| `impact_leadlag_{SYMBOL}_{LAG}_details` | Details line of section 6 for that cell, for example `impact_leadlag_SP500_1_details` |
+| `impact_moves_summary` | Number of large-move days and the threshold, text **(T-301)** |
+| `impact_moves_table` | Static table (`st.table` or HTML), one row per large-move day, newest first |
+| `impact_moves_average_{SYMBOL}` | Average return of the instrument on those days, `+0.25%` or `n/a` |
+| `impact_moves_message` | Only when there is no large-move day in the range |
+| `impact_message` | Problem with the whole request |
+
+**Data Pipeline Monitoring.** No widgets. It reads the database when the page opens.
+
+| Container key | Content |
+|---|---|
+| `mon_latest_status` | `Success`, `Failed`, `Running` or `Incomplete` (D-35) |
+| `mon_latest_started_at` | `2025-07-01 06:00 UTC` |
+| `mon_latest_finished_at` | `2025-07-01 06:02 UTC`, or `Not finished` |
+| `mon_latest_rows` | `Inserted: 120. Updated: 3.` |
+| `mon_latest_error` | The stored error message. Only when there is one. |
+| `mon_last_success` | `2025-07-01 06:02 UTC`, the finish time of the last `success` run, or `No successful run yet` |
+| `mon_runs` | Static table of recent runs, newest first |
+| `mon_freshness_{SYMBOL}_source` | `EIA` or `FRED` |
+| `mon_freshness_{SYMBOL}_observation_date` | `2025-06-24` |
+| `mon_freshness_{SYMBOL}_collected_at` | `2025-07-01 06:00 UTC` |
+| `mon_freshness_{SYMBOL}_status` | The same texts as `overview_{SYMBOL}_status` |
+| `mon_message` | `No loader runs recorded yet.` when the table is empty |
+
+**Proposed messages,** to be completed in T-302:
+
+| Case | Container | Text |
+|---|---|---|
+| No instrument selected | `vol_message` | `Select at least one instrument.` |
+| Dates reversed | `vol_message`, `impact_message` | `The start date must be on or before the end date.` |
+| Too few returns for the window | `vol_message_{SYMBOL}` | `Insufficient data for Brent: 45 returns, at least 60 needed.` (the count rule is **(T-301)**) |
+| Too few pairs at a lag | cell text `n/a`, and its details line | |
+| No large-move day | `impact_moves_message` | `No large oil moves in this period.` |
+| No runs | `mon_message` | `No loader runs recorded yet.` |
+| Database unavailable | `db_error` | As section 6, on every new page when it opens |
+
+### 8.7 Ports and commands (section 7)
+No change. The app under test, TC-10 and the commands stay the same. `python -m db.setup` applies `0002` like any other migration.
+
+### 8.8 What T-302 must also change outside this file
+- `SEQUENCE_FLOW.md`: "five indicators" in step 3 and in "Changes from the original diagram", the test-case table and the course table. The user approved this document, so the user approves the change.
+- `METRICS.md`: owned by the Financial Analyst (T-301).
+- `TEST_STRATEGY.md` and `TEST_CASES.md`: owned by the QA Engineer (T-306).
+
 ## Changes
 
 | Date | Section | Change | Affected | Migration |
@@ -408,3 +653,4 @@ Run everything from the project folder.
 | 2026-12-21 | 2 | Wrote down that one row per symbol and date rests on one provider per symbol (D-21) | Data Engineer, Financial Analyst | None |
 | 2026-12-21 | 4 | Start date: worked out for each symbol, never before 2017-01-01 | Data Engineer | None. This describes what the loader already does. |
 | 2026-12-21 | 5 | The message of `DatabaseUnavailableError` is now stated exactly: `Market data is temporarily unavailable` | Financial Analyst, QA Engineer | None. `analytics/service.py` already raises this text and `tests/unit/test_service.py` already checks it. Found in the QA check of T-002. |
+| 2026-12-21 | 8 (new) | Added "Proposed for Stage 2a": nine instruments, `percent` unit, view `mart.pipeline_run_history`, new service functions, three new pages with the `vol_`, `impact_` and `mon_` keys. **Not in force.** Sections 1 to 7 are unchanged. (D-26 to D-37, ADR-001) | everyone | None now. T-302 moves the approved parts into sections 1 to 7. Each Stage 1 entry that changes then gets its own row here, and T-303 to T-311 carry out the migration. |
