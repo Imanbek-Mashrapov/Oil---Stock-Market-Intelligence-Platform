@@ -8,9 +8,9 @@ The course requires a **Selenium project before finals**: a test strategy, test 
 On 2026-12-21 the user split the work into two stages. **Stage 1 is what gets submitted. Do not start Stage 2 until Stage 1 is done and the user says so.**
 
 ## Where the project stands
-**On 2026-12-21:** the database, the loader, the Analytics Service, the three pages and all tests exist, and the submission has passed its final run. Nothing is committed yet. PostgreSQL runs in Docker. `oil_stock` holds 12568 real prices from FRED and EIA (2017-01-03 to 2026-12-18). The final full run on the code after every fix: 174 passed, 0 failed, 0 skipped, no warnings ([execution report, section 11](testing/TEST_EXECUTION_REPORT.md)). TC-03 passed three times in a row. T-001 to T-010 are done.
+**On 2026-12-21:** the database, the loader, the Analytics Service, the three pages and all tests exist, and the submission has passed its final run. The work is committed and pushed (`b242228` on `main`). PostgreSQL runs in Docker. `oil_stock` holds 12568 real prices from FRED and EIA (2017-01-03 to 2026-12-18). The final full run on the code after every fix: 174 passed, 0 failed, 0 skipped, no warnings ([execution report, section 11](testing/TEST_EXECUTION_REPORT.md)). TC-03 passed three times in a row. T-001 to T-010 are done.
 
-**Before Stage 1 can close:** only T-011. The work must be committed first, then the README is written and someone else follows it from a fresh clone.
+**Before Stage 1 can close:** only T-011. `README.md` is written (not yet committed). Next, the QA Engineer follows it from a fresh clone, using only the README; the setup notes for that check are in the T-011 handoff. The question about the three screenshots with real S&P 500 values is decided (D-23): they are removed from Git in the next commit and kept locally; they remain in the history of `b242228`.
 
 **Open defects:** none. [DEF-001](testing/defects/DEF-001.md) (low, a pandas deprecation warning) was fixed, retested and closed on 2026-12-21.
 
@@ -29,7 +29,7 @@ FRED and EIA → Python loader → PostgreSQL → Streamlit (three pages) ← Se
 | T-008 | Streamlit: Market Overview, Price Comparison, Correlation Analysis | Frontend Developer | T-005, T-007 | done (2026-12-21) |
 | T-009 | Selenium and PyTest scripts for the sequence flow and the test cases | QA Engineer | T-004, T-006, T-007, T-008 | done (2026-12-21) |
 | T-010 | Full run, HTML report, defects fixed and retested | QA Engineer | T-006, T-009 | done (2026-12-21) |
-| T-011 | README with setup and demo steps, final review | Project Manager | T-010 | todo: ready to start once the work is committed |
+| T-011 | README with setup and demo steps, final review | Project Manager | T-010 | in-qa: README written; fresh-clone check by the QA Engineer next |
 
 Each task has a file in `docs/tasks/` with its acceptance criteria. T-002 got one on 2026-12-21 so that its QA check had a place to be recorded.
 
@@ -42,7 +42,7 @@ Tests run on the fixed dataset, never on live APIs, so a demo does not depend on
 - [x] The Test Strategy and 15 Test Cases are written, and each case links to a requirement. Evidence: [TEST_STRATEGY.md](testing/TEST_STRATEGY.md), [TEST_CASES.md](testing/TEST_CASES.md), T-004 review.
 - [x] One command runs the Selenium suite and produces a report with pass and fail results. Evidence: `python -m pytest` writes `tests/reports/report.html`; [execution report, section 11](testing/TEST_EXECUTION_REPORT.md), T-009 and T-010 reviews.
 - [x] The sequence flow passes three times in a row. Evidence: [execution report, sections 4 and 11](testing/TEST_EXECUTION_REPORT.md).
-- [x] The app works with real FRED and EIA data. Evidence: [execution report, section 5](testing/TEST_EXECUTION_REPORT.md), the `real-data-*.png` files in [testing/screenshots](testing/screenshots/), T-006 and T-010 reviews.
+- [x] The app works with real FRED and EIA data. Evidence: [execution report, section 5](testing/TEST_EXECUTION_REPORT.md), T-006 and T-010 reviews. The three `real-data-*.png` screenshots show real index values, so they are kept locally for the defence, not in the repository (D-23).
 - [ ] Another person can start the app and run the tests from the README. Open: T-011.
 
 Ticked on 2026-12-21 in the T-010 review; T-001 and T-002 were done the same day. T-011 checks each link again before Stage 1 closes.

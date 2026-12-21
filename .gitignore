@@ -19,3 +19,6 @@ airflow/logs/
 
 # Test output
 tests/reports/
+
+# Screenshots with real index values: kept locally, not published (D-05)
+docs/testing/screenshots/real-data-*.png

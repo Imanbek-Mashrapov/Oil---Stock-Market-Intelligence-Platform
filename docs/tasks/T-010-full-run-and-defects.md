@@ -65,7 +65,7 @@ T-006, T-009.
 - `docs/testing/TEST_CASES.md`: every status changed from "Not run" to "Pass, 2026-12-21"
 - `docs/testing/TEST_STRATEGY.md`: status line
 - `docs/testing/defects/DEF-001.md`
-- `docs/testing/screenshots/real-data-market-overview.png`, `real-data-price-comparison.png`, `real-data-correlation-analysis.png`
+- `docs/testing/screenshots/real-data-market-overview.png`, `real-data-price-comparison.png`, `real-data-correlation-analysis.png`. *Note added 2026-12-21 (D-23):* these show real index values, so they were removed from Git after commit `b242228` and are kept locally, not in the repository.
 - `tests/reports/report.html` (from the final full run, not committed)
 
 **Commands run** (all with `.venv\Scripts\python.exe`, database `127.0.0.1:5434`)

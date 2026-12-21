@@ -139,11 +139,11 @@ A Selenium script in headless Chrome checked the pages, using the project's own 
 |---|---|---|---|---|---|
 | Brent | `83.33 USD per barrel` | `-0.95 (-1.13%)` | `2026-12-15` | `2026-12-20 23:51 UTC` | `Current` (6 days, limit 12) |
 | WTI | `77.73 USD per barrel` | `-1.46 (-1.84%)` | `2026-12-15` | `2026-12-20 23:51 UTC` | `Current` (6 days, limit 12) |
-| S&P 500 | `7,196.60 index points` | `+222.52 (+3.19%)` | `2026-12-17` | `2026-12-20 23:52 UTC` | `Current` (4 days, limit 5) |
-| NASDAQ Composite | `24,888.18 index points` | `+468.00 (+1.92%)` | `2026-12-18` | `2026-12-20 23:52 UTC` | `Current` (3 days, limit 5) |
-| VIX | `20.38 index points` | `-3.39 (-14.26%)` | `2026-12-17` | `2026-12-20 23:52 UTC` | `Current` (4 days, limit 5) |
+| S&P 500 | Matched the database (value not reproduced, D-05) | Points not reproduced (D-05), `(+3.19%)` | `2026-12-17` | `2026-12-20 23:52 UTC` | `Current` (4 days, limit 5) |
+| NASDAQ Composite | Matched the database (value not reproduced, D-05) | Points not reproduced (D-05), `(+1.92%)` | `2026-12-18` | `2026-12-20 23:52 UTC` | `Current` (3 days, limit 5) |
+| VIX | Matched the database (value not reproduced, D-05) | Points not reproduced (D-05), `(-14.26%)` | `2026-12-17` | `2026-12-20 23:52 UTC` | `Current` (4 days, limit 5) |
 
-Each value matched exactly. The sidebar had the three links. There was no `db_error` and no program error.
+Each value matched exactly. The S&P 500, NASDAQ and VIX price levels and changes in points are not reproduced here because the index values may not be published (D-05). The sidebar had the three links. There was no `db_error` and no program error.
 
 **Price Comparison: the main flow** with Brent and S&P 500, 2026-01-02 to 2026-12-18, and Compare:
 
@@ -171,6 +171,8 @@ Each value matched exactly. The sidebar had the three links. There was no `db_er
 - `docs/testing/screenshots/real-data-market-overview.png`
 - `docs/testing/screenshots/real-data-price-comparison.png`
 - `docs/testing/screenshots/real-data-correlation-analysis.png`
+
+These three screenshots are kept locally, outside Git, because they show real index values (D-05).
 
 Seen in the screenshots: the chart axes have titles ("Rebased price (base date = 100)", "Observation date", "Correlation (no unit)"), and every line has a name in the legend.
 

@@ -69,7 +69,7 @@ D-09, D-13, D-14, D-16, D-17 and D-18 are working defaults for Stage 1. The othe
 | D-18 | The test layers differ between the TRD and the project brief | Use the brief's five layers. Functional tests count as UI tests, and regression means rerunning the full suite. |
 
 ## Decisions from the Stage 1 reviews
-Made during the review of T-005, T-006 and T-010 on 2026-12-21. No requirement is changed. Each one records how an existing requirement or contract is read. **Status: decided by the Project Manager. The user may overrule any of them.**
+D-19 to D-22 were made during the review of T-005, T-006 and T-010 on 2026-12-21. No requirement is changed. Each one records how an existing requirement or contract is read. **Status of D-19 to D-22: decided by the Project Manager. The user may overrule any of them.** D-23 was decided by the user.
 
 ### D-19: Is `meta.schema_migrations` part of the contract?
 - **Gap:** `python -m db.setup` keeps a table of the applied migrations. `CONTRACTS.md` did not list it.
@@ -95,6 +95,14 @@ Made during the review of T-005, T-006 and T-010 on 2026-12-21. No requirement i
 - **Options:** (a) no new test case, and the manual check stays in the report as supporting evidence; (b) a new manual case TC-16; (c) restore step 5 in the automated TC-10.
 - **Decision:** (a). No requirement asks for recovery: TC-10 tests NFR-014, understandable error messages, and covers it completely. The 15 cases come from `SEQUENCE_FLOW.md`, which the user approved, so a 16th case would change the approved set. (c) would have to stop the database during the automated run, which TC-10's precondition and `CONTRACTS.md` section 7 forbid. Recovery follows from "No caching in Stage 1" (`CONTRACTS.md` section 5), and the manual check shows that it works.
 - **If the user wants it:** (b), written by the QA Engineer as a manual case that is not automated.
+
+### D-23: Where do real index values and screenshots of them belong?
+**Status: decided by the user on 2026-12-21**
+- **Gap:** Commit `b242228` contains three screenshots, `docs/testing/screenshots/real-data-*.png`, that show real S&P 500, NASDAQ and VIX values from FRED, and `TEST_EXECUTION_REPORT.md` section 5 quoted real index values. D-05 ("Licensing") says the S&P 500 series may not be reproduced without permission, and T-011 requires that `git ls-files` lists no real market data.
+- **Options:** (a) keep them and keep the repository private; (b) remove them from Git in a new commit and keep them outside Git; (c) crop or blur the S&P 500 and NASDAQ values.
+- **Decision:** (b). Real index values, and screenshots that show them, are kept outside Git. The three screenshots stay on the local disk for the defence and are listed in `.gitignore`. The real index values are removed from `TEST_EXECUTION_REPORT.md`. Test data in `db/test_data/` is made up and is not affected.
+- **Accepted trade-off:** the files and values remain in the history of commit `b242228`. Rewriting the history was not chosen.
+- **Effect:** evidence that the app works on real data is the text of the execution report (section 5) and the T-006 and T-010 reviews. The screenshots can be shown from the local copy during the defence.
 
 ## Document errors to correct
 **BRD, TRD and SRS:** mark Kafka, dbt, Airflow and pipeline monitoring as Stage 2 (D-00).
