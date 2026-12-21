@@ -1,0 +1,8 @@
+# Runs the loader and the Streamlit app. Python 3.11.
+requests==2.34.2
+pandas==3.1.2
+numpy==2.4.6
+psycopg[binary]==3.3.10
+streamlit==1.68.0
+plotly==7.2.0
+python-dotenv==1.2.4

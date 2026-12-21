@@ -8,40 +8,53 @@ The course requires a **Selenium project before finals**: a test strategy, test 
 On 2026-12-21 the user split the work into two stages. **Stage 1 is what gets submitted. Do not start Stage 2 until Stage 1 is done and the user says so.**
 
 ## Where the project stands
-**Exists:** BRD, TRD, SRS, and FRED and EIA keys (untested). **There is no application code or test yet.**
+**On 2026-12-21:** the database, the loader, the Analytics Service, the three pages and all tests exist, and the submission has passed its final run. Nothing is committed yet. PostgreSQL runs in Docker. `oil_stock` holds 12568 real prices from FRED and EIA (2017-01-03 to 2026-12-18). The final full run on the code after every fix: 174 passed, 0 failed, 0 skipped, no warnings ([execution report, section 11](testing/TEST_EXECUTION_REPORT.md)). TC-03 passed three times in a row. T-001 to T-010 are done.
+
+**Before Stage 1 can close:** only T-011. The work must be committed first, then the README is written and someone else follows it from a fresh clone.
+
+**Open defects:** none. [DEF-001](testing/defects/DEF-001.md) (low, a pandas deprecation warning) was fixed, retested and closed on 2026-12-21.
 
 ## Stage 1: the submission
 FRED and EIA → Python loader → PostgreSQL → Streamlit (three pages) ← Selenium and PyTest
 
 | ID | Task | Owner | Depends on | Status |
 |---|---|---|---|---|
-| T-001 | Project repository, keys in `.env`, `.env.example`, pinned dependencies | Data Engineer | | todo |
-| T-002 | Short design: tables, shared functions, widget keys in `CONTRACTS.md`. **The user approves it before any code is written.** | Project Manager | | todo |
-| T-003 | `METRICS.md`: returns, correlation, rolling correlation, with worked examples | Financial Analyst | | todo |
-| T-004 | Test Strategy and 10 to 20 Test Cases | QA Engineer | T-002, T-003 | todo |
-| T-005 | PostgreSQL in Docker Compose, schema, and a fixed test dataset | Data Engineer | T-001, T-002 | todo |
-| T-006 | Loader for FRED and EIA, safe to run twice | Data Engineer | T-005 | todo |
-| T-007 | `analytics/`: returns, correlation, rolling correlation, with unit tests | Financial Analyst | T-001, T-003 | todo |
-| T-008 | Streamlit: Market Overview, Price Comparison, Correlation Analysis | Frontend Developer | T-005, T-007 | todo |
-| T-009 | Selenium and PyTest scripts for the sequence flow and the test cases | QA Engineer | T-004, T-008 | todo |
-| T-010 | Full run, HTML report, defects fixed and retested | QA Engineer | T-006, T-009 | todo |
-| T-011 | README with setup and demo steps, final review | Project Manager | T-010 | todo |
+| T-001 | Project repository, keys in `.env`, `.env.example`, pinned dependencies | Data Engineer | | done (2026-12-21) |
+| T-002 | `CONTRACTS.md`: tables, Analytics Service functions, widget keys. Follows `SEQUENCE_FLOW.md`, which the user approved on 2026-12-21. | Project Manager | | done (2026-12-21) |
+| T-003 | `METRICS.md`: returns, correlation, rolling correlation, with worked examples | Financial Analyst | | done (2026-12-21) |
+| T-004 | Test Strategy and the 15 Test Cases in `SEQUENCE_FLOW.md` | QA Engineer | T-002, T-003 | done (2026-12-21) |
+| T-005 | PostgreSQL in Docker Compose, schema, and a fixed test dataset | Data Engineer | T-001, T-002, T-003 | done (2026-12-21) |
+| T-006 | Loader for FRED and EIA, safe to run twice | Data Engineer | T-005 | done (2026-12-21) |
+| T-007 | `analytics/` (the Analytics Service): database reads, returns, correlation, rolling correlation, with unit tests | Financial Analyst | T-003, T-005 | done (2026-12-21) |
+| T-008 | Streamlit: Market Overview, Price Comparison, Correlation Analysis | Frontend Developer | T-005, T-007 | done (2026-12-21) |
+| T-009 | Selenium and PyTest scripts for the sequence flow and the test cases | QA Engineer | T-004, T-006, T-007, T-008 | done (2026-12-21) |
+| T-010 | Full run, HTML report, defects fixed and retested | QA Engineer | T-006, T-009 | done (2026-12-21) |
+| T-011 | README with setup and demo steps, final review | Project Manager | T-010 | todo: ready to start once the work is committed |
 
-### Sequence flow that Selenium must cover
-1. Open the app and see Market Overview.
-2. Check that all five indicators show a value and an observation date.
-3. Open Price Comparison and select Brent and S&P 500.
-4. Set the date range and generate the chart.
-5. Open Correlation Analysis, choose the pair and period, and check the result and the number of paired observations.
+Each task has a file in `docs/tasks/` with its acceptance criteria. T-002 got one on 2026-12-21 so that its QA check had a place to be recorded.
+
+### Sequence flow
+The diagram, the test cases and the link between them are in `docs/SEQUENCE_FLOW.md`. TC-03 is the main flow.
 
 Tests run on the fixed dataset, never on live APIs, so a demo does not depend on the internet.
 
 ### Stage 1 is done when
-- [ ] The Test Strategy and 10 to 20 Test Cases are written, and each case links to a requirement
-- [ ] One command runs the Selenium suite and produces a report with pass and fail results
-- [ ] The sequence flow passes three times in a row
-- [ ] The app works with real FRED and EIA data
-- [ ] Another person can start the app and run the tests from the README
+- [x] The Test Strategy and 15 Test Cases are written, and each case links to a requirement. Evidence: [TEST_STRATEGY.md](testing/TEST_STRATEGY.md), [TEST_CASES.md](testing/TEST_CASES.md), T-004 review.
+- [x] One command runs the Selenium suite and produces a report with pass and fail results. Evidence: `python -m pytest` writes `tests/reports/report.html`; [execution report, section 11](testing/TEST_EXECUTION_REPORT.md), T-009 and T-010 reviews.
+- [x] The sequence flow passes three times in a row. Evidence: [execution report, sections 4 and 11](testing/TEST_EXECUTION_REPORT.md).
+- [x] The app works with real FRED and EIA data. Evidence: [execution report, section 5](testing/TEST_EXECUTION_REPORT.md), the `real-data-*.png` files in [testing/screenshots](testing/screenshots/), T-006 and T-010 reviews.
+- [ ] Another person can start the app and run the tests from the README. Open: T-011.
+
+Ticked on 2026-12-21 in the T-010 review; T-001 and T-002 were done the same day. T-011 checks each link again before Stage 1 closes.
+
+### Follow-ups after Stage 1
+Found in the Stage 1 reviews. None blocks the submission, and none should be done before it: a change to code or tests after the final run means repeating the final run.
+
+| From | Follow-up | Owner |
+|---|---|---|
+| T-009 | `tests/conftest.py` lines 117 to 119 wait for a port to close in a loop with no pause, for up to 15 s. Add a short pause to the condition loop, and say in the test strategy that this is allowed. | QA Engineer |
+| T-007 | A query that hangs after connecting has no time limit. Consider a statement timeout. | Financial Analyst |
+| T-008 | `app/formatting.py` has no unit tests; the formats are checked only in the browser. | Frontend Developer |
 
 ## Stage 2: if time allows
 | ID | Task | Owner |
@@ -51,6 +64,10 @@ Tests run on the fixed dataset, never on live APIs, so a demo does not depend on
 | T-203 | Airflow hourly DAG and run history | Data Engineer |
 | T-204 | Data Pipeline Monitoring page and its Selenium tests | Frontend Developer, QA Engineer |
 | T-205 | Decide on Dubai crude (D-02) and volatility (D-07) | user |
+
+Notes from the Stage 1 reviews:
+- T-202: add a dbt `unique` test on (`symbol`, `observation_date`) in `fact_market_prices` (D-21).
+- T-203: a loader run that loses its database connection stays `running`. The run history must deal with that, for example by marking old `running` rows as failed.
 
 The app reads only the `mart` schema in both stages. In Stage 1 that is a plain SQL view; in Stage 2 dbt builds it with the same columns, so the app and tests should need few changes.
 

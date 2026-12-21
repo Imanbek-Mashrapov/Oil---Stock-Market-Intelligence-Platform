@@ -1,6 +1,6 @@
 # Requirements review
 
-Reviewed BRD v1.1, TRD v1.1 and SRS v1.0 on 2026-12-21. No requirement has been changed. A decision is **proposed** unless it is marked as approved.
+Reviewed BRD v1.1, TRD v1.1 and SRS v1.0 on 2026-12-21. No requirement has been changed. A decision is **proposed** unless it is marked as approved or as a **working default**. A working default is used in Stage 1, but the user has not approved it individually.
 
 ## Decisions that affect results or scope
 
@@ -17,7 +17,7 @@ Reviewed BRD v1.1, TRD v1.1 and SRS v1.0 on 2026-12-21. No requirement has been 
 - **Why:** FRED's Brent and WTI are EIA data, so loading both adds duplicates without an independent check.
 - **Accepted trade-off:** There is no fallback for Brent and WTI. If EIA is down, the last stored prices stay visible and are marked outdated when they pass the limit.
 - **Dubai crude:** The FRED series is the only one named in the specs. Whether to keep it is D-02.
-- **To confirm:** The EIA route and series IDs come from a third-party tutorial. Check them against EIA's route metadata at the start of T-006.
+- **Confirmed on 2026-12-21** with live requests: both EIA series return daily prices from 2017-01-03 to 2026-12-15 with no duplicates. EIA sends the price as text, so the loader must convert it.
 
 ### D-02: How is Dubai crude handled?
 **Status: not in Stage 1. Decide in Stage 2.**
@@ -31,15 +31,18 @@ Reviewed BRD v1.1, TRD v1.1 and SRS v1.0 on 2026-12-21. No requirement has been 
 - **Decision:** Correlate daily percentage returns only. There is no price-level option. Align each pair on common dates first, then calculate returns. Require 30 paired observations. Offer rolling windows of 30, 60 and 90 observations, with 30 as the default.
 
 ### D-04: How are zero and negative prices handled?
-- **Gap:** WTI spot was -$36.98 on 2020-04-20. A percentage return into or out of that day is meaningless and would distort the correlations.
+**Status: working default for Stage 1, accepted on 2026-12-21 together with D-05, D-06, D-09, D-13, D-14 and D-16 to D-18, not approved individually**
+- **Gap:** WTI spot was -$36.98 on 2020-04-20, confirmed in the live EIA data. A percentage return into or out of that day is meaningless and would distort the correlations.
 - **Proposed:** Store and show the real price. Set the return to null when either price is zero or negative, and show how many were excluded. The dbt range test must allow negative WTI.
 
 ### D-05: How much history is loaded?
+**Status: working default for Stage 1, see D-04**
 - **Gap:** The specs do not say. FRED provides only 10 years of daily S&P 500 history.
 - **Proposed:** Load from 2017-01-01 for every instrument, so all of them cover the same period.
 - **Licensing:** S&P prohibits reproducing this series without permission. Run the app locally, and do not commit data files or host it publicly.
 
 ### D-06: When is data "outdated" (FR-037)?
+**Status: working default for Stage 1, see D-04**
 - **Gap:** No thresholds are given. The EIA page for daily Brent showed a release on 2026-12-16 and the next on 2026-12-23, so a value several days old is normal.
 - **Proposed:** Mark as outdated when the latest observation is older than 5 days for the S&P 500, NASDAQ and VIX, 12 days for Brent and WTI, and 90 days for Dubai.
 
@@ -49,6 +52,7 @@ Reviewed BRD v1.1, TRD v1.1 and SRS v1.0 on 2026-12-21. No requirement has been 
 - **Proposed:** Standard deviation of daily returns over 30 observations, multiplied by the square root of 252. Show it on Market Overview.
 
 ## Technical decisions
+D-09, D-13, D-14, D-16, D-17 and D-18 are working defaults for Stage 1. The others are proposed and apply only in Stage 2.
 
 | ID | Conflict or gap | Proposed |
 |---|---|---|
@@ -63,6 +67,34 @@ Reviewed BRD v1.1, TRD v1.1 and SRS v1.0 on 2026-12-21. No requirement has been 
 | D-16 | The message requires a currency and unit, but VIX is an index | Allow a null currency. Use the unit `index_points` for indices. |
 | D-17 | FR-040 asks for API tests, but the platform has no API | Test the FRED and EIA clients against recorded responses, and the Streamlit health endpoint with Requests. |
 | D-18 | The test layers differ between the TRD and the project brief | Use the brief's five layers. Functional tests count as UI tests, and regression means rerunning the full suite. |
+
+## Decisions from the Stage 1 reviews
+Made during the review of T-005, T-006 and T-010 on 2026-12-21. No requirement is changed. Each one records how an existing requirement or contract is read. **Status: decided by the Project Manager. The user may overrule any of them.**
+
+### D-19: Is `meta.schema_migrations` part of the contract?
+- **Gap:** `python -m db.setup` keeps a table of the applied migrations. `CONTRACTS.md` did not list it.
+- **Options:** (a) list it as an internal table that no application role can read; (b) move it to its own schema; (c) remove it and make every migration safe to repeat.
+- **Decision:** (a). The table helps meet NFR-011, because schema changes are kept as numbered files and the table records which have been applied. QA showed that `oil_loader` and `oil_app` cannot read it (NFR-009). A separate schema would add a fifth schema that D-14 does not have. Repeatable migrations would be harder to get right than one small table.
+- **Recorded in:** `CONTRACTS.md` section 2.
+
+### D-20: How does the contract describe nullability of the view?
+- **Gap:** `CONTRACTS.md` marks six view columns as not null. PostgreSQL reports every column of a view as nullable, so a check of `information_schema.columns` on `mart.fact_market_prices` will always disagree.
+- **Options:** (a) keep "no" and say it describes the data, which is guaranteed by the `NOT NULL` columns of `raw.market_prices`; (b) mark every view column as nullable; (c) make the view a table, or add checks to it.
+- **Decision:** (a). The app can rely on those columns never being null, and this is what the contract has to tell the Financial Analyst. (b) would be accurate for the catalog but would push the app to handle nulls that cannot occur. (c) adds structure that Stage 2's dbt model would replace anyway.
+- **Recorded in:** `CONTRACTS.md` section 2.
+
+### D-21: Is "one row per symbol and date" safe when the unique key includes `source`?
+- **Gap:** TRD 6 requires the unique key on `symbol`, `observation_date` and `source`. The view promises one row per symbol and date. The database alone does not enforce that.
+- **Options:** (a) accept it for Stage 1, because D-01 (approved) gives each symbol exactly one provider; (b) add a second unique key on `symbol` and `observation_date`; (c) remove `source` from the key.
+- **Decision:** (a). (c) would contradict TRD 6. (b) would make the TRD's key redundant and make D-01 impossible to change without a migration. Under (a) three things protect the rule: `SERIES` in `ingestion/models.py` is the only place a provider is assigned, `analytics/metrics.py` raises `ValueError` on a repeated date, and the loader handoff and QA both counted 12568 rows and 12568 distinct (symbol, date) pairs. Giving a symbol a second provider is a contract change.
+- **Stage 2:** the dbt model `fact_market_prices` gets a `unique` test on (`symbol`, `observation_date`) (T-202).
+- **Recorded in:** `CONTRACTS.md` section 2.
+
+### D-22: Does database recovery need a test case?
+- **Gap:** An early draft of TC-10 had a step 5 that needed a working database. It was removed in T-009. QA instead stopped and restarted the project database once, by hand, and the app showed data again without a restart (`TEST_EXECUTION_REPORT.md`, section 7).
+- **Options:** (a) no new test case, and the manual check stays in the report as supporting evidence; (b) a new manual case TC-16; (c) restore step 5 in the automated TC-10.
+- **Decision:** (a). No requirement asks for recovery: TC-10 tests NFR-014, understandable error messages, and covers it completely. The 15 cases come from `SEQUENCE_FLOW.md`, which the user approved, so a 16th case would change the approved set. (c) would have to stop the database during the automated run, which TC-10's precondition and `CONTRACTS.md` section 7 forbid. Recovery follows from "No caching in Stage 1" (`CONTRACTS.md` section 5), and the manual check shows that it works.
+- **If the user wants it:** (b), written by the QA Engineer as a manual case that is not automated.
 
 ## Document errors to correct
 **BRD, TRD and SRS:** mark Kafka, dbt, Airflow and pipeline monitoring as Stage 2 (D-00).

@@ -1,0 +1,25 @@
+# Colors of the page itself. Instrument and heatmap colors are in app/theme.py.
+[theme]
+base = "light"
+primaryColor = "#17414F"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F5F6"
+textColor = "#17232B"
+borderColor = "#CBD5D9"
+baseRadius = "4px"
+headingFontSizes = ["2rem", "1.25rem", "1.05rem"]
+headingFontWeights = [650, 600, 600]
+paddingTop = "1rem"
+paddingBottom = "3rem"
+
+[theme.sidebar]
+backgroundColor = "#F2F5F6"
+secondaryBackgroundColor = "#E1E8EA"
+
+[client]
+toolbarMode = "minimal"
+# Users never see a stack trace. Details go to the server log.
+showErrorDetails = "none"
+
+[browser]
+gatherUsageStats = false
